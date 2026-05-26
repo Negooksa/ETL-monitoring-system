@@ -1,0 +1,71 @@
+**Plan d’EMS**  
+(aide pour recherche des solutions possibles avec Gemini)
+
+Objectifs du projet :  
+\- batch 1 *(obligé \!\!)* :  
+Pouvoir afficher des logs selon une période donnée.  
+\- batch 2 :  
+Pouvoir démarrer / mettre en pause les jobs directement avec un bouton  
+\- batch 3 :  
+Pouvoir télécharger les fichiers logs d’un job directement
+
+Architecture :
+
+Outils choisis : Docker, Vector, OpenSearch, Custom Worker en Python
+
+Le Custom Worker va gérer les appels API, car Vector ne peut pas appeler l’API directement.   
+Après avoir reçu les données, Le Worker les passe à Vector pour qu’il les transforme  
+(notamment avec VRL, Vector Remap Language) et les parse en champs indexables. Enfin, Vector les donnera à OpenSearch, qui s’occupera de stocker les logs.
+
+Pour être plus clair, Le Custom Worker sera le Collector (gère la logique métier), Vector l’Aggregator (la logique de transport) et OpenSearch servira de stockage / moteur de recherche des logs.
+
+Ces composants seront répartis dans plusieurs dockers (docker-compose).  
+Il y aura 3 réseaux docker :
+
+- frontend-network : portail web & utilisateurs  
+- backend-network : portail web & open search  
+- datatransfer-network : tout ce qui est transfert des données des APIs entre les composants
+
+Pour chaque docker, une image simple et légère sera utilisée selon la technologie qu’il utilise. (exemple : le docker worker aura une image python exclusivement)  
+Remarque : Il faudra allouer beaucoup de RAM pour le docker d’OpenSearch, car il en veut beaucoup (4 Gigas).
+
+Détails sur le collecteur : 
+
+Vu que les appels à la Talend API vont être complexes, il va falloir quelques petites fonctionnalités indispensables, comme :
+
+- une mémoire histoire de ne pas re appeler des logs déjà récupérés, et aussi pour éviter d’en rater si il y a une coupure de réseau  
+- pour cette mémoire justement, on peut utiliser une petite base SQLite (comme Pierre-Henri a proposé, \+ j’en ai jamais fait mais c’est quelque chose de connu) car c’est simple à configurer. (Gemini a proposé “Redis”, jamais entendu parler, impression que ça va juste me compliquer les choses, même si cela a l’air plus performant, à ne pas exclure)  
+- truc important à noter : bien synchroniser la communication Worker \- Vector, par là je veux dire qu’avant que le Worker considère un log comme récupéré, il faut qu’il s’assure que Vector retourne un code HTTP 200, sinon ça risque de se dé-synchroniser.
+
+Petites précisions sur la relation Worker \- Vector :  
+Le Worker sera le cerveau, il gérera les appels et aura sa propre liste de logs à appeler avec une base SQLite.  
+Vector ne fait qu’attendre les données envoyées par le worker. Il les traite et les range dans OpenSearch.
+
+Déroulement :
+
+- Le worker reçoit le log et le met dans son SQLite  
+- Il veut l’envoyer à Vector (avec un POST HTTP entre les réseaux docker)  
+- Vector reçoit ce log, le stocke et signale au Worker qu’il a fini de le stocker.  
+- le Worker peut donc marquer le job en terminé dans le SQLite  
+- Et enfin, Vector peut vider petit à petit son stock vers OpenSearch
+
+Raisons pour que Vector pilote pas le Worker :
+
+- Vu qu’on est en docker, c’est plus simple de monitorer 2 services.  
+- Vector ne saurait pas où reprendre si le worker crash au milieu d’un gros log.  
+- Si un des components meurt, l’autre ne crash pas. Par exemple, si Vector crash, le Worker ne pourra pas se connecter mais pas de problème car il a juste à garder ses logs dans son SQLite en attendant que Vector revienne.
+
+Affichage :
+
+- tout sauf l’ID des lignes de log  
+- les informations du job (header : remote\_engine\_id, workspace\_id, cluster\_name, etc) seront affichées séparément des lignes de log (j’imagine une petite boîte en haut de la page ?)
+
+Recherche :
+
+- Faire des filtres de recherche (par date, par tâche, par plan, par artéfact, peut-être \+)  
+- en faire à la fois pour du front (filtrer parmi les logs AFFICHÉS)  
+  et du back (filtrer sur toute la base)
+
+Note :	D’après Pierre, OpenSearch devrait avoir des filtres intégrés (à vérifier)
+
+Je vais récupérer des object Execution avec les appels API. (c’est le “header” du log)  
