@@ -1,0 +1,39 @@
+* e9be4c0 (HEAD -> OpenSearch, origin/OpenSearch) fix workspace du conteneur collector
+* 900836a Fix de la première boucle du collecteur sur un mois Ajout de la gestion d'erreurs communes http (401 et 429) dans le collector
+* a3732db Ajout de noms de conteneurs pour chaque service Modification de l'entrypoint.sh du collector, il prend maintenant les logs d'il y a un mois (quelques bugs restent à corriger) Ajout de 3 colonnes dans le stockage des exécutions : planName, clusterName et engineName Les timestamp des lignes de logs sont maintenant stockées en date et non pas en epoch time
+* deec292 Réorganisation des documents opensearch, comment sont stockés les logs Mini refactoring de la config d'opensearch
+* b543749 avancement configuration communication vector opensearch
+* 6bb5f65 Ajout de la configuration d'OpenSearch Ajout du sink Vector redirigeant vers OpenSearch (en commentaire, car non fini)
+* 6b76921 (origin/Vector, Vector) Vector peut maintenant aller chercher dans le buffer postgres les logs et les marque comme récupérés. Ajout de petites clarifications d'erreurs appel API dans le collector
+* cad1f7a Fix du conteneur collector qui mettait 10 secondes à s'éteindre
+* 4afb21f Fix de grand nombres de bugs dans la boucle d'exécution des scripts python. Le Collector tourne maintenant automatiquement toutes les 5 minutes.
+* d709462 correction nom de montage de volume Vector
+*   6c382ad Merge branch 'Collector' into Vector
+|\  
+| * 8a8ddc2 (origin/Collector, Collector) ajout de check de statut de la base de données
+| * 3a6b59d Tentative de correction de la boucle d'exécution du Collector
+* | fe51251 débuts de connection Buffer postgresql -- Vector
+* | eaa96e2 Implémentation de l'architecture vector
+|/  
+* bb6b9fc (origin/main, origin/HEAD, main) Ajout d'Ofelia, dans docker-compose qui permet de lancer le fetch des exécutions et de leurs logs toutes les 5 minutes
+* aba80d1 Fix de l'insertion d'exécutions Fix de l'update du statut de logs en BUFFER
+* efb8080 Ajout du Time Slicing pour passer outre la limite des 20 pages d'exécutions. ExecutionsAPICall.py accepte maintenant une date au format ISO comme date de début de collecte d'exécutions et non pas un nombre de secondes ExecutionLogsAPICall.py ignore maintenant toutes les exécutions dont le statut est "BUFFER"
+* a2827c0 essai d'implémentation de la reprise de boucle après coupure de connexion grâce aux trigger times des exécutions dans la BDD
+* 2510a73 	modified:   .gitignore 	modified:   Collector/Doc/README.md 	modified:   Collector/Src/RequetesPostgres.py 	modified:   Database/Init/01_init.sql
+* dd73050 Les timestamps des exécutions ne sont plus stockés en EPOCH mais en UTC maintenant Fix du gitignore qui n'ignorait pas les fichiers debug.
+* fc28fb9 Les exécutions sont maintenant stockées dans leur table Les logs des exécutions sont aussi stockées dans leur table Les fichiers de déboggage sont maintenant ignorés par le git
+* e137473 Tentative d'implémentation des appels Execution History Search et Execution Logs et stockage dans la base de données
+* 32f2673 - OAuthAPICall gère maintenant la validité du token et ne va pas appeler l'API si il y en a déjà un valide dans la base. - Modification des noms de tables : ils sont maintenant en majuscules - Séparation des appels API et appels bdd postgres dans d'autres fichiers python
+* ec82df3 implémentation du module de connection à la BDD
+* f35f960 Ajout de la gestion du timestamp d'expiration du token pour l'appel API d'Execution logs (+ réglage time zone dans le docker compose) Modification de la requête SQL du curseur : injection SQL désormais impossible
+* de51837 Ajout et configuration du docker-compose Ajout de la base de données postgres (et des tables) Ajout de connection à la bdd et insertion dans base dans le OAuthAPICall.py
+* db3efad Renommage APICall -> OAuthAPICall Modification OAuthAPICall : Stocke maintenant l'access_token retourné par l'API dans une variable d'environnement (EXECUTION_LOG_ACCESS_TOKEN) Ajout ExecutionAPICall : GET de logs d'une exécution aléatoire Ajout de la gestion d'erreur d'appel API Tentative de fix du CMD de la Dockerfile
+* e892bc8 renommage script.py -> APIcall.py APIcall : appelle l'API OAuth pour avoir un Token qui permet d'appeler l'API Execution logs ajout d'un fichier .env déplacement du .gitignore à la racine du projet (ignore aussi le .env maintenant) delete du testpush.txt qui ne sert plus à rien
+* 37b0623 création du docker Collector + implémentation des extensions VSC pour exécuter le code python du conteneur directement depuis VSC
+* 3081bba mise à jour de l'architecture des dossiers + début du README de Collecteur
+*   0724a7d Merged main into Connecteur
+|\  
+| * abacc81 changement architecture dossiers branche main
+* | 2e4f141 test du push
+|/  
+* ad5ea11 Initial commit
